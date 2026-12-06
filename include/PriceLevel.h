@@ -9,8 +9,8 @@
 namespace orderbook {
 
 // Holds all resting orders at a single price, in strict time priority (FIFO).
-// This is the piece you'll swap for a flat/array-based structure in the
-// Month 2 optimization pass once you've benchmarked it and felt the cost.
+// TODO: replace the deque with a flat array once benchmarks show it's the
+// bottleneck.
 class PriceLevel {
 public:
     explicit PriceLevel(Price price) : price_(price) {}

@@ -6,7 +6,17 @@
 
 namespace orderbook {
 
+void OrderBook::validate(Price price, uint64_t quantity) {
+    if (quantity == 0) {
+        throw std::invalid_argument("quantity must be greater than 0");
+    }
+    if (price <= 0) {
+        throw std::invalid_argument("price must be positive, got " + std::to_string(price));
+    }
+}
+
 std::vector<Trade> OrderBook::addLimitOrder(uint64_t id, Side side, Price price, uint64_t quantity) {
+    validate(price, quantity);
     if (locations_.count(id) != 0) {
         throw std::invalid_argument("duplicate order id " + std::to_string(id));
     }
@@ -112,6 +122,9 @@ bool OrderBook::cancelOrder(uint64_t id) {
 }
 
 std::optional<std::vector<Trade>> OrderBook::modifyOrder(uint64_t id, Price newPrice, uint64_t newQuantity) {
+    // Validate before cancelling, so a bad modify doesn't destroy the order.
+    validate(newPrice, newQuantity);
+
     auto locIt = locations_.find(id);
     if (locIt == locations_.end()) return std::nullopt;
 

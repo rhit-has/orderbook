@@ -104,6 +104,33 @@ void testDuplicateIdRejected() {
     CHECK(!book.bestBid().has_value());
 }
 
+// Returns true if calling fn throws std::invalid_argument.
+template <typename Fn>
+static bool throwsInvalidArgument(Fn fn) {
+    try {
+        fn();
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
+
+void testInvalidOrdersRejected() {
+    OrderBook book;
+    CHECK(throwsInvalidArgument([&] { book.addLimitOrder(1, Side::Buy, 10000, 0); }));
+    CHECK(throwsInvalidArgument([&] { book.addLimitOrder(2, Side::Buy, -100, 10); }));
+    CHECK(throwsInvalidArgument([&] { book.addLimitOrder(3, Side::Sell, 0, 10); }));
+    CHECK(!book.bestBid().has_value() && !book.bestAsk().has_value());
+}
+
+void testInvalidModifyKeepsOriginal() {
+    OrderBook book;
+    book.addLimitOrder(1, Side::Buy, 10000, 10);
+    CHECK(throwsInvalidArgument([&] { book.modifyOrder(1, 10000, 0); }));
+    CHECK(throwsInvalidArgument([&] { book.modifyOrder(1, -5, 10); }));
+    CHECK(book.quantityAt(Side::Buy, 10000) == 10);  // original order still resting
+}
+
 int main() {
     testRestingOrderNoMatch();
     testSimpleMatch();
@@ -113,6 +140,8 @@ int main() {
     testModify();
     testModifyThatCrossesReturnsTrades();
     testDuplicateIdRejected();
+    testInvalidOrdersRejected();
+    testInvalidModifyKeepsOriginal();
 
     if (failures != 0) {
         std::cerr << failures << " check(s) failed.\n";
