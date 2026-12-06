@@ -1,0 +1,138 @@
+#include "OrderBook.h"
+
+#include <algorithm>
+
+namespace orderbook {
+
+std::vector<Trade> OrderBook::addLimitOrder(uint64_t id, Side side, double price, uint64_t quantity) {
+    auto order = std::make_shared<Order>(id, side, price, quantity, nextSequence_++);
+    std::vector<Trade> trades = match(*order);
+
+    if (!order->isFilled()) {
+        if (side == Side::Buy) {
+            auto it = bids_.find(price);
+            if (it == bids_.end()) it = bids_.emplace(price, PriceLevel(price)).first;
+            it->second.addOrder(order);
+        } else {
+            auto it = asks_.find(price);
+            if (it == asks_.end()) it = asks_.emplace(price, PriceLevel(price)).first;
+            it->second.addOrder(order);
+        }
+        locations_[id] = OrderLocation{side, price};
+    }
+
+    return trades;
+}
+
+std::vector<Trade> OrderBook::match(Order& incoming) {
+    std::vector<Trade> trades;
+
+    if (incoming.side == Side::Buy) {
+        while (!incoming.isFilled() && !asks_.empty()) {
+            auto bestLevelIt = asks_.begin();
+            if (bestLevelIt->first > incoming.price) break;  // no more crossing prices
+
+            PriceLevel& level = bestLevelIt->second;
+            while (!incoming.isFilled() && !level.empty()) {
+                auto& resting = level.orders().front();
+                uint64_t fillQty = std::min(incoming.remainingQuantity, resting->remainingQuantity);
+
+                trades.push_back(Trade{incoming.id, resting->id, resting->price, fillQty});
+
+                incoming.remainingQuantity -= fillQty;
+                resting->remainingQuantity -= fillQty;
+
+                if (resting->isFilled()) {
+                    locations_.erase(resting->id);
+                    level.orders().pop_front();
+                }
+            }
+            if (level.empty()) {
+                asks_.erase(bestLevelIt);
+            }
+        }
+    } else {
+        while (!incoming.isFilled() && !bids_.empty()) {
+            auto bestLevelIt = bids_.begin();
+            if (bestLevelIt->first < incoming.price) break;
+
+            PriceLevel& level = bestLevelIt->second;
+            while (!incoming.isFilled() && !level.empty()) {
+                auto& resting = level.orders().front();
+                uint64_t fillQty = std::min(incoming.remainingQuantity, resting->remainingQuantity);
+
+                trades.push_back(Trade{resting->id, incoming.id, resting->price, fillQty});
+
+                incoming.remainingQuantity -= fillQty;
+                resting->remainingQuantity -= fillQty;
+
+                if (resting->isFilled()) {
+                    locations_.erase(resting->id);
+                    level.orders().pop_front();
+                }
+            }
+            if (level.empty()) {
+                bids_.erase(bestLevelIt);
+            }
+        }
+    }
+
+    return trades;
+}
+
+bool OrderBook::cancelOrder(uint64_t id) {
+    auto locIt = locations_.find(id);
+    if (locIt == locations_.end()) return false;
+
+    const OrderLocation loc = locIt->second;
+    bool removed = false;
+
+    if (loc.side == Side::Buy) {
+        auto levelIt = bids_.find(loc.price);
+        if (levelIt != bids_.end()) {
+            removed = levelIt->second.removeOrder(id);
+            if (levelIt->second.empty()) bids_.erase(levelIt);
+        }
+    } else {
+        auto levelIt = asks_.find(loc.price);
+        if (levelIt != asks_.end()) {
+            removed = levelIt->second.removeOrder(id);
+            if (levelIt->second.empty()) asks_.erase(levelIt);
+        }
+    }
+
+    if (removed) locations_.erase(locIt);
+    return removed;
+}
+
+bool OrderBook::modifyOrder(uint64_t id, double newPrice, uint64_t newQuantity) {
+    auto locIt = locations_.find(id);
+    if (locIt == locations_.end()) return false;
+
+    const Side side = locIt->second.side;
+
+    if (!cancelOrder(id)) return false;
+    addLimitOrder(id, side, newPrice, newQuantity);
+    return true;
+}
+
+std::optional<double> OrderBook::bestBid() const {
+    if (bids_.empty()) return std::nullopt;
+    return bids_.begin()->first;
+}
+
+std::optional<double> OrderBook::bestAsk() const {
+    if (asks_.empty()) return std::nullopt;
+    return asks_.begin()->first;
+}
+
+uint64_t OrderBook::quantityAt(Side side, double price) const {
+    if (side == Side::Buy) {
+        auto it = bids_.find(price);
+        return (it == bids_.end()) ? 0 : it->second.totalQuantity();
+    }
+    auto it = asks_.find(price);
+    return (it == asks_.end()) ? 0 : it->second.totalQuantity();
+}
+
+}  // namespace orderbook
