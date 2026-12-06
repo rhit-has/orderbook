@@ -1,71 +1,54 @@
 [![CI](https://github.com/rhit-has/orderbook/actions/workflows/ci.yml/badge.svg)](https://github.com/rhit-has/orderbook/actions/workflows/ci.yml)
 
-# Order Book — Month 1 Skeleton
+# Limit Order Book & Matching Engine (C++17)
 
-A correctness-first limit order book and matching engine in modern C++17.
-This is the Month 1 milestone: get the mechanics right with straightforward
-STL containers before optimizing anything.
+A limit order book and matching engine built correctness-first: get the matching rules right with standard containers, prove them with tests, then benchmark and optimize.
 
-## What's here
+**Status:** v1 matching core is complete and tested. Next: market orders and benchmarks.
 
-- `Order` — a single order: id, side, price, quantity, insertion sequence
-- `Trade` — a single execution (buy id, sell id, price, quantity)
-- `PriceLevel` — FIFO queue of resting orders at one price (time priority)
-- `OrderBook` — two `std::map`s (bids sorted high-to-low, asks low-to-high)
-  plus an `unordered_map` from order id to location, for O(log n) cancel
+## Features
 
-## Behavior implemented
+- **Price-time priority:** better prices fill first; at the same price, earlier orders fill first
+- **Partial fills and multi-level sweeps:** one order can fill against many resting orders across price levels
+- **Price improvement:** a marketable order fills at the resting order's price, not its own limit
+- **Cancel and modify:** modify returns any trades a new price creates
+- **Input validation:** rejects duplicate IDs, zero quantity, and non-positive prices. A rejected modify leaves the original order untouched.
 
-- `addLimitOrder` — matches against the opposite side as far as price
-  allows, rests any unfilled remainder
-- Price-time priority: better prices fill first; at the same price, earlier
-  orders fill first
-- Partial fills, multi-level fills, price improvement (a marketable order
-  fills at the resting order's price, not its own limit)
-- `cancelOrder` — O(log n) removal via the location map
-- `modifyOrder` — v1 is cancel + re-submit (loses time priority); see below
+## Design
 
-## Build
+| Component | Structure | Why |
+|---|---|---|
+| Prices | `int64_t` ticks (cents) | Floating-point prices can split one price into two levels; integer ticks can't |
+| Bids / asks | `std::map` (bids high→low, asks low→high) | Best price is always at `begin()` |
+| Price level | FIFO `std::deque` of orders | Preserves time priority |
+| Order lookup | `unordered_map` from order ID to (side, price) | Cancel jumps straight to the level |
 
-With CMake:
-```
-mkdir build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-make
-./orderbook_demo
-ctest        # or ./orderbook_tests directly
-```
+**Complexity:** add is O(log n) to find the level, where n is the number of price levels. Cancel is O(log n + k), where k is the number of orders resting at that price, because removal scans the level's queue.
 
-Or directly with g++ (no CMake required):
-```
-g++ -std=c++17 -O2 -Iinclude src/PriceLevel.cpp src/OrderBook.cpp src/main.cpp -o demo
-./demo
+## Testing
+
+- 10 unit tests covering matching, time priority, partial fills, price improvement, cancel, modify, and invalid input
+- Uses a `CHECK` macro rather than `assert`, so the tests still run in Release builds
+- CI runs every push on GCC and Clang (Debug and Release, warnings treated as errors), plus a run under AddressSanitizer and UBSan
+
+## Build and run
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/orderbook_demo
+ctest --test-dir build --output-on-failure
 ```
 
-## Known simplifications (intentional, for Month 1)
+## Known limitations
 
-- `modifyOrder` always loses time priority, even on a pure quantity
-  decrease. Real exchanges preserve priority in that case — worth fixing
-  once the rest is solid.
-- Matching is single-threaded, synchronous, no persistence.
-- Price levels use `std::map<double, PriceLevel>`, which is a red-black
-  tree — fine for correctness, but not cache-friendly. This is deliberate:
-  Month 2 is "benchmark this, find out why it's slow, then fix it."
+- Modify is cancel + re-submit, so the order always loses time priority, even on a quantity-only decrease (real exchanges keep it)
+- Single-threaded and in-memory, with no persistence
+- `std::map` and `std::deque` are simple but not cache-friendly, which the benchmarks will measure
 
-## Roadmap (from the 10-month plan)
+## Roadmap
 
-1. **Month 1 (this)** — correctness: STL containers, basic tests
-2. **Month 2** — benchmark with `perf`, replace `std::map` price levels with
-   a flat/array-based structure, add a custom allocator to kill heap
-   allocations in the hot path, publish before/after latency numbers
-3. **Month 3** — lock-free SPSC ring buffer to decouple market data
-   ingestion from matching; wire a simple strategy into Alpaca's paper
-   trading API and go live
-
-## Suggested first exercises before moving on
-
-- Add a `modifyOrder` that preserves priority for quantity-only decreases
-- Add market orders (no price limit, must fill immediately or be rejected)
-- Add an order book snapshot/depth query (top N levels each side)
-- Try `-O0` vs `-O2` on the test suite timing to get a feel for what the
-  compiler is doing for you — useful intuition before Month 2's profiling
+1. **Market orders** and a depth snapshot (top N levels per side)
+2. **Benchmarks:** throughput and median/p99 latency on a replay of millions of orders
+3. **Optimization:** flat array-based price levels and fewer heap allocations in the hot path, with before/after numbers
+4. **Concurrency:** a lock-free single-producer/single-consumer ring buffer between market-data input and matching
