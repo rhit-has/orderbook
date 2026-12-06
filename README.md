@@ -1,3 +1,5 @@
+[![CI](https://github.com/rhit-has/orderbook/actions/workflows/ci.yml/badge.svg)](https://github.com/rhit-has/orderbook/actions/workflows/ci.yml)
+
 # Order Book — Month 1 Skeleton
 
 A correctness-first limit order book and matching engine in modern C++17.
