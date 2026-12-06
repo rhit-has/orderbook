@@ -2,12 +2,14 @@
 
 #include <cstdint>
 
+#include "Order.h"
+
 namespace orderbook {
 
 struct Trade {
     uint64_t buyOrderId;
     uint64_t sellOrderId;
-    double price;
+    Price price;
     uint64_t quantity;
 };
 

@@ -1,10 +1,16 @@
 #include "OrderBook.h"
 
 #include <algorithm>
+#include <stdexcept>
+#include <string>
 
 namespace orderbook {
 
-std::vector<Trade> OrderBook::addLimitOrder(uint64_t id, Side side, double price, uint64_t quantity) {
+std::vector<Trade> OrderBook::addLimitOrder(uint64_t id, Side side, Price price, uint64_t quantity) {
+    if (locations_.count(id) != 0) {
+        throw std::invalid_argument("duplicate order id " + std::to_string(id));
+    }
+
     auto order = std::make_shared<Order>(id, side, price, quantity, nextSequence_++);
     std::vector<Trade> trades = match(*order);
 
@@ -105,28 +111,27 @@ bool OrderBook::cancelOrder(uint64_t id) {
     return removed;
 }
 
-bool OrderBook::modifyOrder(uint64_t id, double newPrice, uint64_t newQuantity) {
+std::optional<std::vector<Trade>> OrderBook::modifyOrder(uint64_t id, Price newPrice, uint64_t newQuantity) {
     auto locIt = locations_.find(id);
-    if (locIt == locations_.end()) return false;
+    if (locIt == locations_.end()) return std::nullopt;
 
     const Side side = locIt->second.side;
 
-    if (!cancelOrder(id)) return false;
-    addLimitOrder(id, side, newPrice, newQuantity);
-    return true;
+    if (!cancelOrder(id)) return std::nullopt;
+    return addLimitOrder(id, side, newPrice, newQuantity);
 }
 
-std::optional<double> OrderBook::bestBid() const {
+std::optional<Price> OrderBook::bestBid() const {
     if (bids_.empty()) return std::nullopt;
     return bids_.begin()->first;
 }
 
-std::optional<double> OrderBook::bestAsk() const {
+std::optional<Price> OrderBook::bestAsk() const {
     if (asks_.empty()) return std::nullopt;
     return asks_.begin()->first;
 }
 
-uint64_t OrderBook::quantityAt(Side side, double price) const {
+uint64_t OrderBook::quantityAt(Side side, Price price) const {
     if (side == Side::Buy) {
         auto it = bids_.find(price);
         return (it == bids_.end()) ? 0 : it->second.totalQuantity();
