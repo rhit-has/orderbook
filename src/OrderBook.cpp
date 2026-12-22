@@ -21,10 +21,13 @@ std::vector<Trade> OrderBook::addLimitOrder(uint64_t id, Side side, Price price,
         throw std::invalid_argument("duplicate order id " + std::to_string(id));
     }
 
-    auto order = std::make_shared<Order>(id, side, price, quantity, nextSequence_++);
-    std::vector<Trade> trades = match(*order);
+    if (side != Side::Buy && side != Side::Sell) throw std::invalid_argument("invalid side");
+    // An uncrossed same-side level and an executable opposite level cannot coexist.
+    if (quantity > UINT64_MAX - quantityAt(side, price)) throw std::overflow_error("price level quantity overflow");
+    Order order(id, side, price, quantity, nextSequence_++);
+    std::vector<Trade> trades = match(order);
 
-    if (!order->isFilled()) {
+    if (!order.isFilled()) {
         if (side == Side::Buy) {
             auto it = bids_.find(price);
             if (it == bids_.end()) it = bids_.emplace(price, PriceLevel(price)).first;
@@ -51,15 +54,15 @@ std::vector<Trade> OrderBook::match(Order& incoming) {
             PriceLevel& level = bestLevelIt->second;
             while (!incoming.isFilled() && !level.empty()) {
                 auto& resting = level.orders().front();
-                uint64_t fillQty = std::min(incoming.remainingQuantity, resting->remainingQuantity);
+                uint64_t fillQty = std::min(incoming.remainingQuantity, resting.remainingQuantity);
 
-                trades.push_back(Trade{incoming.id, resting->id, resting->price, fillQty});
+                trades.push_back(Trade{incoming.id, resting.id, resting.price, fillQty});
 
                 incoming.remainingQuantity -= fillQty;
-                resting->remainingQuantity -= fillQty;
+                resting.remainingQuantity -= fillQty;
 
-                if (resting->isFilled()) {
-                    locations_.erase(resting->id);
+                if (resting.isFilled()) {
+                    locations_.erase(resting.id);
                     level.orders().pop_front();
                 }
             }
@@ -75,15 +78,15 @@ std::vector<Trade> OrderBook::match(Order& incoming) {
             PriceLevel& level = bestLevelIt->second;
             while (!incoming.isFilled() && !level.empty()) {
                 auto& resting = level.orders().front();
-                uint64_t fillQty = std::min(incoming.remainingQuantity, resting->remainingQuantity);
+                uint64_t fillQty = std::min(incoming.remainingQuantity, resting.remainingQuantity);
 
-                trades.push_back(Trade{resting->id, incoming.id, resting->price, fillQty});
+                trades.push_back(Trade{resting.id, incoming.id, resting.price, fillQty});
 
                 incoming.remainingQuantity -= fillQty;
-                resting->remainingQuantity -= fillQty;
+                resting.remainingQuantity -= fillQty;
 
-                if (resting->isFilled()) {
-                    locations_.erase(resting->id);
+                if (resting.isFilled()) {
+                    locations_.erase(resting.id);
                     level.orders().pop_front();
                 }
             }
@@ -129,7 +132,18 @@ std::optional<std::vector<Trade>> OrderBook::modifyOrder(uint64_t id, Price newP
     if (locIt == locations_.end()) return std::nullopt;
 
     const Side side = locIt->second.side;
-
+    const Price oldPrice = locIt->second.price;
+    auto& level = side == Side::Buy ? bids_.at(oldPrice) : asks_.at(oldPrice);
+    for (auto& order : level.orders()) {
+        if (order.id != id) continue;
+        if (oldPrice == newPrice && newQuantity <= order.remainingQuantity) {
+            order.remainingQuantity = newQuantity;
+            return std::vector<Trade>{};
+        }
+        const auto existing = quantityAt(side, newPrice) - (oldPrice == newPrice ? order.remainingQuantity : 0);
+        if (newQuantity > UINT64_MAX - existing) throw std::overflow_error("price level quantity overflow");
+        break;
+    }
     if (!cancelOrder(id)) return std::nullopt;
     return addLimitOrder(id, side, newPrice, newQuantity);
 }

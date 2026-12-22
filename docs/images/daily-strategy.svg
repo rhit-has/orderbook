@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="341" viewBox="0 0 1040 341" role="img" aria-labelledby="title desc">
+  <title id="title">How the daily backtest turns a trend into a simulated trade</title>
+  <desc id="desc">At the close the strategy measures trends. It combines model estimates and risk limits to set target holdings. A ten-share increase from 40 to 50 shares becomes a simulated purchase at the next available opening price, plus trading costs.</desc>
+  <rect x="1" y="1" width="1038" height="339" rx="18" fill="#f4f8fb" stroke="#d2dee7" stroke-width="2"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#11263a">
+    <rect x="36" y="31" width="617" height="36" rx="6" fill="#d5f1eb"/>
+    <rect x="704" y="31" width="300" height="36" rx="6" fill="#fce6d8"/>
+    <g text-anchor="middle" font-size="16" font-weight="bold" letter-spacing="1.5">
+      <text x="344" y="55" fill="#076b60">TODAY’S CLOSE</text>
+      <text x="854" y="55" fill="#914119">NEXT AVAILABLE OPEN</text>
+    </g>
+    <path d="M678 26V312" stroke="#a3b9ca" stroke-width="1.5" stroke-dasharray="5 6"/>
+    <path d="M54 189H273 M54 145H273 M54 101H273" stroke="#c9d7e3" stroke-width="1.5"/>
+    <path d="M54 174L80 153L108 168L138 121L162 131L187 113L210 137L238 116L266 98V189H54Z" fill="#d5f1eb"/>
+    <path d="M54 174L80 153L108 168L138 121L162 131L187 113L210 137L238 116L266 98" fill="none" stroke="#077f70" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="266" cy="98" r="7" fill="#077f70"/>
+    <g stroke="#486178" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M304 143H351M340 132L351 143L340 154"/>
+      <path d="M641 143H705M694 132L705 143L694 154"/>
+    </g>
+    <g font-size="17" font-weight="bold" fill="#486178">
+      <text x="387" y="125">Held</text><text x="387" y="178">Target</text>
+    </g>
+    <rect x="459" y="101" width="128" height="35" rx="5" fill="#526c83"/>
+    <rect x="459" y="154" width="160" height="35" rx="5" fill="#077f70"/>
+    <g font-size="20" fill="#fff" font-weight="bold">
+      <text x="474" y="126">40 shares</text><text x="474" y="179">50 shares</text>
+    </g>
+    <path d="M766 189H945 M766 100H945" stroke="#ccd9e4" stroke-width="1.5"/>
+    <text x="855" y="159" text-anchor="middle" font-size="40" font-weight="bold" fill="#a74617">Buy 10</text>
+    <g font-size="24" font-weight="bold">
+      <text x="38" y="240">Measure the trend</text>
+      <text x="365" y="240">Set a target</text>
+      <text x="709" y="240">Simulate the fill</text>
+    </g>
+    <g font-size="20" fill="#354f65">
+      <text x="38" y="276">Compare price moves over</text>
+      <text x="38" y="303">3, 6 and 12 months.</text>
+      <text x="365" y="276">Use model estimates and</text>
+      <text x="365" y="303">risk limits to size the trade.</text>
+      <text x="709" y="276">Apply the opening price</text>
+      <text x="709" y="303">and subtract costs.</text>
+    </g>
+  </g>
+</svg>

@@ -48,6 +48,27 @@ void testPartialFillAndTimePriority() {
     CHECK(book.quantityAt(Side::Sell, 10000) == 3);
 }
 
+void testBookCopiesAreIndependent() {
+    OrderBook original;
+    original.addLimitOrder(1, Side::Sell, 100, 10);
+    OrderBook scenario = original;
+    scenario.addLimitOrder(2, Side::Buy, 100, 10);
+    CHECK(!scenario.bestAsk());
+    CHECK(original.bestAsk() == 100);
+    CHECK(original.quantityAt(Side::Sell, 100) == 10);
+
+    const auto trades = original.addLimitOrder(3, Side::Buy, 100, 5);
+    CHECK(trades.size() == 1 && trades[0].sellOrderId == 1 && trades[0].quantity == 5);
+    CHECK(!original.bestBid());
+    CHECK(original.quantityAt(Side::Sell, 100) == 5);
+
+    scenario = original;
+    CHECK(original.modifyOrder(1, 100, 2).has_value());
+    CHECK(scenario.quantityAt(Side::Sell, 100) == 5);
+    CHECK(scenario.cancelOrder(1));
+    CHECK(original.quantityAt(Side::Sell, 100) == 2);
+}
+
 void testPriceImprovement() {
     OrderBook book;
     book.addLimitOrder(1, Side::Sell, 9900, 10);  // best ask
@@ -131,10 +152,31 @@ void testInvalidModifyKeepsOriginal() {
     CHECK(book.quantityAt(Side::Buy, 10000) == 10);  // original order still resting
 }
 
+void testQuantityReductionAndOverflow() {
+    OrderBook b;
+    b.addLimitOrder(1, Side::Sell, 100, 10);
+    b.addLimitOrder(2, Side::Sell, 100, 10);
+    b.modifyOrder(1, 100, 5);
+    const auto fills = b.addLimitOrder(3, Side::Buy, 100, 3);
+    CHECK(fills.size() == 1 && fills[0].sellOrderId == 1);
+    b.modifyOrder(1, 100, 6); // increasing loses priority
+    const auto next = b.addLimitOrder(4, Side::Buy, 100, 3);
+    CHECK(next.size() == 1 && next[0].sellOrderId == 2);
+    CHECK(throwsInvalidArgument([&] { b.addLimitOrder(9, static_cast<Side>(42), 100, 1); }));
+    OrderBook big;
+    big.addLimitOrder(1, Side::Buy, 100, UINT64_MAX);
+    big.addLimitOrder(2, Side::Buy, 101, 1);
+    bool threw = false;
+    try { big.modifyOrder(2, 100, 1); } catch (const std::overflow_error&) { threw = true; }
+    CHECK(threw && big.quantityAt(Side::Buy, 100) == UINT64_MAX && big.quantityAt(Side::Buy, 101) == 1);
+}
+
 int main() {
+    testQuantityReductionAndOverflow();
     testRestingOrderNoMatch();
     testSimpleMatch();
     testPartialFillAndTimePriority();
+    testBookCopiesAreIndependent();
     testPriceImprovement();
     testCancel();
     testModify();

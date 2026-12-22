@@ -1,3 +1,50 @@
-build/
-.claude/
+# Local CMake and compiler outputs
+/build/
+/build-*/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/Testing/
+/compile_commands.json
+/Debug/
+/Release/
+/x64/
+*.obj
+*.o
+*.exe
+*.pdb
+*.ilk
+*.vcxproj*
+*.sln
+
+# Downloaded data, generated models and reports, broker state
+/data/
+/out/
+/state/
+/verification/
+*.log
+
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+/.claude/
 .vscode/
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local Python environments, caches and coverage
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/

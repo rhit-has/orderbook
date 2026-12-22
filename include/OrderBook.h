@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <optional>
@@ -21,6 +22,12 @@ struct OrderLocation {
     Price price;
 };
 
+struct DepthLevel {
+    Price price;
+    uint64_t quantity;
+    std::size_t orderCount;
+};
+
 class OrderBook {
 public:
     // Submits a new limit order, matches it against the opposite side as far
@@ -37,10 +44,8 @@ public:
     // order wasn't found; otherwise returns any trades the new price produced
     // (empty if it didn't cross). Throws std::invalid_argument for a quantity
     // of 0 or a non-positive price, and leaves the original order untouched.
-    // Implemented as cancel + re-submit, so the order always loses time
-    // priority.
-    // TODO: keep time priority on quantity-only decreases, like real
-    // exchanges do.
+    // Same-price quantity decreases (or no change) preserve FIFO priority.
+    // Price changes and quantity increases cancel and re-submit.
     std::optional<std::vector<Trade>> modifyOrder(uint64_t id, Price newPrice, uint64_t newQuantity);
 
     std::optional<Price> bestBid() const;
