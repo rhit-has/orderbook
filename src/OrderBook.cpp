@@ -167,4 +167,19 @@ uint64_t OrderBook::quantityAt(Side side, Price price) const {
     return (it == asks_.end()) ? 0 : it->second.totalQuantity();
 }
 
+std::vector<DepthLevel> OrderBook::depth(Side side, std::size_t maxLevels) const {
+    const auto collect = [maxLevels](const auto& levels) {
+        std::vector<DepthLevel> result;
+        result.reserve(std::min(maxLevels, levels.size()));
+        for (const auto& [price, level] : levels) {
+            if (result.size() == maxLevels) break;
+            result.push_back({price, level.totalQuantity(), level.orders().size()});
+        }
+        return result;
+    };
+    if (side == Side::Buy) return collect(bids_);
+    if (side == Side::Sell) return collect(asks_);
+    throw std::invalid_argument("invalid side");
+}
+
 }  // namespace orderbook

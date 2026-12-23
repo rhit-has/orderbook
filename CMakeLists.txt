@@ -26,6 +26,9 @@ target_include_directories(quant_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_executable(orderbook_demo src/main.cpp)
 target_link_libraries(orderbook_demo orderbook_lib)
 
+add_executable(book_bridge src/book_bridge.cpp)
+target_link_libraries(book_bridge orderbook_lib)
+
 add_executable(qt src/quant/main.cpp)
 target_link_libraries(qt quant_lib)
 

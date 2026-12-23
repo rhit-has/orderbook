@@ -53,6 +53,9 @@ public:
 
     uint64_t quantityAt(Side side, Price price) const;
 
+    // Aggregate remaining quantities and order counts from the best price outward.
+    std::vector<DepthLevel> depth(Side side, std::size_t maxLevels) const;
+
 private:
     static void validate(Price price, uint64_t quantity);
     std::vector<Trade> match(Order& incoming);

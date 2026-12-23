@@ -152,6 +152,27 @@ void testInvalidModifyKeepsOriginal() {
     CHECK(book.quantityAt(Side::Buy, 10000) == 10);  // original order still resting
 }
 
+void testDepthSnapshot() {
+    OrderBook book;
+    CHECK(book.depth(Side::Buy, 1).empty());
+    book.addLimitOrder(1, Side::Buy, 98, 7);
+    book.addLimitOrder(2, Side::Buy, 99, 3);
+    book.addLimitOrder(3, Side::Buy, 99, 6);
+    book.addLimitOrder(4, Side::Sell, 102, 4);
+    book.addLimitOrder(5, Side::Sell, 101, 2);
+    const auto bids = book.depth(Side::Buy, 1);
+    CHECK(bids.size() == 1 && bids[0].price == 99 && bids[0].quantity == 9 && bids[0].orderCount == 2);
+    const auto asks = book.depth(Side::Sell, 10);
+    CHECK(asks.size() == 2 && asks[0].price == 101 && asks[1].price == 102);
+    CHECK(book.depth(Side::Sell, 0).empty());
+    CHECK(throwsInvalidArgument([&] { book.depth(static_cast<Side>(42), 10); }));
+
+    book.addLimitOrder(6, Side::Sell, 99, 4);
+    const auto after = book.depth(Side::Buy, 10);
+    CHECK(after.size() == 2 && after[0].quantity == 5 && after[0].orderCount == 1 && after[1].price == 98);
+    CHECK(!bids.empty() && bids[0].quantity == 9);
+}
+
 void testQuantityReductionAndOverflow() {
     OrderBook b;
     b.addLimitOrder(1, Side::Sell, 100, 10);
@@ -172,6 +193,7 @@ void testQuantityReductionAndOverflow() {
 }
 
 int main() {
+    testDepthSnapshot();
     testQuantityReductionAndOverflow();
     testRestingOrderNoMatch();
     testSimpleMatch();

@@ -2,14 +2,17 @@
 
 [![Build and tests](https://github.com/rhit-has/orderbook/actions/workflows/ci.yml/badge.svg)](https://github.com/rhit-has/orderbook/actions/workflows/ci.yml)
 
-Explore how a trade happens, then test a trading strategy on historical prices. The project includes two programs built with C++17 and Python.
+Explore how a trade happens, then test a trading strategy on historical prices. The **v1.1 dashboard** puts both parts of the project in your browser.
 
 - The **matching engine** accepts individual buy and sell orders. It decides who trades, at what price and how many shares change hands.
 - The **trading simulator** uses daily fund prices to decide what to hold. It can compare simple rules with three machine learning models on historical data.
+- The **dashboard and REST API** let you enter simulated orders, watch the book change and inspect decisions from saved backtests.
 
 The daily backtest uses opening prices and runs independently of the order book. You can run both demos offline after setup, without a brokerage account.
 
-[See a trade](#how-one-order-becomes-two-trades) · [Get started](#get-started) · [Explore the strategy](#how-the-strategy-works) · [Read the results](#historical-results) · [Find the code](#where-to-look-in-the-code)
+[Get started](#get-started) · [Launch the dashboard](#launch-the-dashboard) · [REST API guide](docs/dashboard.md#local-api) · [Explore the strategy](#how-the-strategy-works) · [Read the results](#historical-results) · [Find the code](#where-to-look-in-the-code)
+
+![Orderbook terminal showing SIM0 candles, the bid and ask queues, a limit order ticket, trades and cumulative market depth](docs/images/terminal.png)
 
 ## How one order becomes two trades
 
@@ -56,6 +59,23 @@ python run.py demo
 ```
 
 Open `out/demo/report.md` for the results and `out/demo/equity.png` for a chart. These prices have built-in trends so you can check whether the models detect them.
+
+### Launch the dashboard
+
+Install Node.js 22.12 or newer with npm for the web interface. From the repository root, run the command for your platform. It builds the C++ worker, installs frontend packages on first use, builds the interface and starts one local server.
+
+| Platform | Command |
+| --- | --- |
+| Windows PowerShell | `.\.venv\Scripts\python.exe run.py dashboard` |
+| macOS or Linux with the virtual environment active | `python run.py dashboard` |
+
+Open [Terminal](http://127.0.0.1:8000/). Press **Pause**, choose **Buy**, click **Ask**, set the quantity to one share and submit. Check **Order history** to see the fill. The matching engine processes orders even while the simulated clock is paused.
+
+Open [Research](http://127.0.0.1:8000/#research) to compare saved backtests. Click the equity curve or move the slider to read the strategy's decisions for a trading day. The demo command above generates the first report. You can use the terminal without running a backtest.
+
+Open [API docs](http://127.0.0.1:8000/docs) for interactive requests, or run `python run.py api` to start the backend alone. The market API uses integer cents and whole shares. The terminal displays dollars.
+
+**Local simulation only.** Tabs share one order book. Restarting clears simulated orders. The API has no authentication or brokerage connection. Keep it on localhost. See the [dashboard guide](docs/dashboard.md) for a worked order, request examples and browser tests.
 
 ### Replay the matching example
 
@@ -146,6 +166,8 @@ Use the same `bars.csv` and `macro.csv` formats as `data/demo/`. Without `macro.
 
 Run `python run.py test` for the C++ and Python suites. Tests compare two matching engines on 250,000 randomized operations, verify that copied books stay independent and check that changing future prices cannot change the frozen models. Broker tests use a local fake account.
 
+The [browser suite](docs/dashboard.md#test-the-dashboard) exercises order entry, chart controls, API recovery and saved research in a separate simulation. It checks desktop and phone layouts.
+
 Run `python run.py bench` to replay two million synthetic orders and cancellations. Compare **throughput** (messages per second) and **p99 latency** (the time within which 99% of measured operations finished).
 
 | Implementation | How it works | Trade-off |
@@ -179,6 +201,8 @@ The [Alpaca paper account](https://docs.alpaca.markets/us/docs/paper-trading) in
 | Goal | Start here |
 | --- | --- |
 | Follow a single order from entry to fill | [Demo](src/main.cpp) · [Matching logic](src/OrderBook.cpp) · [Tests](tests/test_orderbook.cpp) |
+| Change the browser interface | [React entry point](frontend/src/main.tsx) · [Terminal](frontend/src/Terminal.tsx) · [Research](frontend/src/Research.tsx) |
+| Trace a REST request into C++ | [FastAPI](api/main.py) · [Simulator](api/market.py) · [Native bridge](src/book_bridge.cpp) |
 | Change the trading rules or risk limits | [Settings](config/default.cfg) · [Decision logic](src/quant/strategy.cpp) |
 | Understand training and historical evaluation | [Training](research/train.py) · [Holdout](research/holdout.py) · [Backtest](src/quant/backtest.cpp) |
 | Inspect broker checks and recovery | [Paper orders](research/paper_trade.py) · [Fill checks](research/reconciliation.py) |

@@ -1,0 +1,139 @@
+dialog { margin: auto; border: 1px solid #384454; background: var(--panel); color: var(--text); padding: 0; border-radius: 12px; max-width: min(460px,92vw); box-shadow: 0 12px 70px #0007 }
+dialog::backdrop { background: #04080fbf }
+.dialog-content { padding: 20px 22px }
+.dialog-content h2 { font-size: 18px }
+.dialog-content h3 { margin-top: 17px }
+.dialog-content p,.empty p { font-size: 13px; line-height: 1.65; color: #bac7d7; margin-top: 8px }
+.dialog-buttons { justify-content: end; margin-top: 18px }
+.toast,.offline { background: #182433; border: 1px solid #36465b; border-radius: 8px; padding: 12px 18px; font-size: 13px }
+.toast { position: fixed; bottom: 22px; right: 22px; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 7px 9px 7px 16px; box-shadow: 0 6px 32px #0006; max-width: 92vw }
+.toast>svg { color: var(--buy) }
+.error>svg,.offline { color: var(--sell) }
+.offline { margin-bottom: var(--gap) }
+.empty { display: flex; min-height: 150px; height: 100%; justify-content: center; align-items: center; flex-direction: column; gap: 5px; font-size: 14px; color: var(--muted); text-align: center; padding: 18px }
+.empty svg { margin-bottom: 6px }
+.empty h3 { color: #c3cddb }
+.empty p { color: var(--muted); margin: 0 }
+.empty .quiet { margin-top: 15px }
+.research { max-width: 1480px; margin: 0 auto }
+.research .panel { margin-bottom: var(--gap) }
+.report-controls { padding-top: 4px }
+.report-controls h1 { font-size: 24px }
+.range-label { color: var(--muted); margin: 5px 0 20px; font-size: 13px }
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: var(--gap) }
+.metrics .panel { padding: 16px 20px }
+.metrics strong { display: block; font-size: 24px; margin: 7px 0; letter-spacing: -.75px }
+.metrics span { padding-left: 6px }
+.history { height: clamp(365px,44vh,550px) }
+.legend { margin: 14px 18px 2px; gap: 22px; font-size: 13px; flex-wrap: wrap }
+.legend b { font-weight: 520 }
+.legend strong { margin-left: 4px }
+.scrub { margin: 0 18px 13px; gap: 14px }
+.scrub input { flex: 1; min-width: 0; height: 5px; accent-color: var(--buy); cursor: pointer }
+.scrub .icon { width: 27px; height: 27px }
+.decisions .table-scroll { max-height: 520px }
+.decisions td { height: 38px }
+.decisions td:first-child { color: white; font-weight: 600 }
+
+@media (max-width: 1210px) {
+  :root { --gap: 11px }
+  .ticker { gap: 24px; padding: 15px 17px }
+  .stats { gap: 24px }
+  .ticker-price { padding-left: 24px }
+  .clock { margin-right: 3px }
+  .chart-actions .divider { margin: 0 3px }
+  .panel-head { padding: 0 14px }
+  .ohlc { font-size: 11px; gap: 9px; margin-left: 14px }
+  .timeframes button { padding: 0 7px }
+  .form-body { padding: 14px }
+  .orders th,.orders td { padding-inline: 12px }
+}
+@media (max-width: 1080px) {
+  .topbar { gap: 22px }
+  .utilities { gap: 11px }
+  .ticker { flex-wrap: wrap; justify-content: space-between; gap: 14px }
+  .playback { margin: 0 }
+  .clock { display:none }
+  .terminal { grid-template-columns: minmax(0,1.6fr) minmax(295px,1fr); grid-template-rows: 460px 460px 260px }
+  .ticket { grid-column: 2; grid-row: 2 }
+  .depth-panel { grid-column: 1; grid-row: 2 }
+  .tape { grid-row: 3 }
+  .metrics .panel { padding: 14px }
+  .metrics strong { font-size: 20px }
+}
+@media (max-width: 850px) {
+  nav a { padding: 0 7px; font-size: 13px }
+  .brand { font-size: 19px }
+  .utilities .divider { display: none }
+  .ticker-price { padding-left: 0; border: none }
+  .stats { gap: 16px }
+  .stats .mono { font-size: 13px }
+  .ticker-price strong { font-size: 20px }
+  .price-panel .panel-head { padding: 0 10px }
+  .price-panel .panel-head h2 { font-size: 13px }
+  .chart-actions { gap: 0 }
+  .ohlc span:last-child { display: none }
+  .report-controls h1 { font-size: 21px }
+  .metrics span { padding-left: 2px }
+}
+@media (max-width: 759px) {
+  :root { --gap: 10px }
+  .topbar,main { padding: 10px }
+  .topbar { height: auto; flex-wrap: wrap; gap: 5px; padding: 12px 14px 0 }
+  .utilities { gap: 10px; font-size: 12px }
+  .connection { font-size: 11px }
+  nav { order: 1; width: 100%; height: 41px }
+  nav a { flex: 1 }
+  .brand img { width: 26px }
+  .brand { gap: 5px }
+  .terminal { display: flex; flex-direction: column }
+  .instrument svg { width: 33px }
+  .instrument { gap: 8px }
+  .instrument h1 { font-size: 19px }
+  .ticker { padding: 13px 14px; gap: 10px }
+  .ticker-price { text-align: right }
+  .ticker-price .row { justify-content: flex-end }
+  .stats,.playback { width: 100%; justify-content: space-between }
+  .stats { border-block: 1px solid var(--edge); padding-block: 9px }
+  .stats .mono { margin-top: 2px }
+  .playback { justify-content: flex-end; gap: 6px }
+  .clock { display: flex; margin-right: auto; gap: 5px; font-size: 11px }
+  .play { min-width: 0; padding: 0 10px }
+  .price-panel { height: 364px }
+  .price-panel.wide { height: auto; inset: 4px }
+  .book,.ticket { height: 467px }
+  .tape,.depth-panel { height: 285px }
+  .tabs { gap: 14px; padding: 0 12px; justify-content: space-between }
+  .tabs button { font-size: 12px; gap: 4px }
+  td,th { padding: 0 10px; font-size: 12px }
+  .actions .icon { width: 30px; height: 30px }
+  .orders :is(td,th):last-child { position: sticky; right: 0; background: var(--panel) }
+  .toast { right: 4vw; bottom: 10px }
+  .report-controls,.decisions .panel-head { flex-direction: column; align-items: flex-start; padding-block: 10px }
+  .report-controls .row { max-width: 100% }
+  .range-label { font-size: 12px; margin-bottom: 12px }
+  .metrics { grid-template-columns: repeat(2,1fr); margin-bottom: var(--gap) }
+  .metrics .panel { margin: 0; padding: 12px }
+  .metrics strong { font-size: 18px; margin: 4px 0 }
+  .metrics small { font-size: 11px }
+  .legend { gap: 6px 10px; font-size: 11px; margin: 12px }
+  .legend b { width: 100% }
+  .legend strong { margin-left: 1px }
+}
+@media (max-width: 440px) {
+  .ohlc { margin-inline: 10px; gap: 6px; justify-content: space-between }
+  .chart-actions .divider { display: none }
+  .chart-actions .icon { width: 27px }
+  .chart-actions .timeframes button { font-size: 11px; padding-inline: 6px }
+  .chart-actions .timeframes { gap: 0 }
+  .utilities .icon { width: 21px }
+  .utilities a { gap: 3px }
+}
+@media (max-width: 380px) {
+  .connection { font-size: 0; gap: 0; margin-right: 3px }
+  .chart-actions .timeframes button { padding-inline: 4px }
+  .tabs { gap: 6px }
+  .tabs button { font-size: 11px }
+  .clock svg { display: none }
+  .playback { gap: 4px }
+}

@@ -7,3 +7,6 @@ yfinance
 curl_cffi
 tzdata
 pytest
+fastapi>=0.168,<1
+uvicorn>=0.32,<1
+httpx2>=2,<3

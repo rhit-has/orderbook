@@ -48,3 +48,10 @@ venv/
 .coverage
 .coverage.*
 htmlcov/
+
+# Web dashboard build and browser test results
+node_modules/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+*.tsbuildinfo
